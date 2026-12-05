@@ -1,0 +1,38 @@
+
+name: Build WireGuard UWP
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Get source code
+        uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build release
+        run: cargo build --release --workspace
+
+      - name: Prepare files
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force package
+          Copy-Item target/release/wireguard-uwp.exe package/
+          Copy-Item target/release/wireguard_uwp_plugin.dll package/
+          Copy-Item appx/* package/
+
+      - name: Create ZIP
+        run: Compress-Archive -Path package/* -DestinationPath WireGuard-UWP.zip
+
+      - name: Upload build
+        uses: actions/upload-artifact@v4
+        with:
+          name: WireGuard-UWP-Windows
+          path: WireGuard-UWP.zip
